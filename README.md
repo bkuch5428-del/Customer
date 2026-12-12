@@ -52,7 +52,8 @@
 * `LOG_CHANNEL` : A Channel To Log The Activities Of Bot. Add Channel Id And Make Sure Bot Is An Admin In The Channel.
 * `SUPPORT_GROUP`: Add Your Support Group Id In This Veriable.
 * `BIN_CHANNEL`: A Channel To The Stream And Download Feature, Add Channel Id And Make Bot Admin In Channel.
-* `FQDN`: Make A Veriable On Your Deploying Plartform AndAdd You Deployed Bot App Link
+* `FQDN`: Public hostname used for movie streaming links (set this to your deployed app's hostname; do not include the URL scheme).
+* `PING_INTERVAL`: Optional interval in seconds for the Heroku self-health ping (default: `1200`, minimum retry cooldown: `60`). Render does not run this keepalive ping.
 * `AUTH_CHANNEL`: ID of force subscribe channels (Multiple channels can be used separated by space)
 * `CHANNELS`: Username or ID of your files channels (Multiple channels can be used separated by space)
 *  Before Deploying The Bot Fill All Veriables. Check [info.py](https://github.com/NBBotz/Auto_Filter_Bot/blob/SilentXBotz/info.py) For All Veriables.

@@ -22,7 +22,6 @@ from Lucia.util.keepalive import ping_server
 from Lucia.Bot.clients import initialize_clients
 import pyrogram.utils
 from PIL import Image
-import threading, time, requests
 
 logging.config.fileConfig('logging.conf')
 logging.getLogger().setLevel(logging.INFO)
@@ -36,19 +35,6 @@ ppath = "plugins/*.py"
 files = glob.glob(ppath)
 
 pyrogram.utils.MIN_CHANNEL_ID = -1009147483647
-
-def ping_loop():
-    while True:
-        try:
-            r = requests.get(URL, timeout=10)
-            if r.status_code == 200:
-                print("✅ Ping Successful")
-            else:
-                print(f"⚠️ Ping Failed: {r.status_code}")
-        except Exception as e:
-            print(f"❌ Exception During Ping: {e}")
-        time.sleep(120)
-threading.Thread(target=ping_loop, daemon=True).start()
 
 async def SilentXBotz_start():
     print('Initalizing Your Bot!')
@@ -67,8 +53,6 @@ async def SilentXBotz_start():
             spec.loader.exec_module(load)
             sys.modules["plugins." + plugin_name] = load
             print("Import Plugins - " + plugin_name)
-    if ON_HEROKU:
-        asyncio.create_task(ping_server()) 
     b_users, b_chats = await db.get_banned()
     temp.BANNED_USERS = b_users
     temp.BANNED_CHATS = b_chats
@@ -84,7 +68,6 @@ async def SilentXBotz_start():
     temp.B_NAME = me.first_name
     temp.B_LINK = me.mention
     SilentX.username = '@' + me.username
-    SilentX.loop.create_task(check_expired_premium(SilentX))
     logging.info(f"{me.first_name} with Pyrogram v{__version__} (Layer {layer}) started on {me.username}.")
     logging.info(script.LOGO)
     tz = pytz.timezone('Asia/Kolkata')
@@ -99,9 +82,21 @@ async def SilentXBotz_start():
         pass
     app = web.AppRunner(await web_server())
     await app.setup()
-    bind_address = "0.0.0.0"
-    await web.TCPSite(app, bind_address, PORT).start()
-    await idle()
+    background_tasks = [asyncio.create_task(check_expired_premium(SilentX))]
+    if ON_HEROKU:
+        background_tasks.append(asyncio.create_task(ping_server()))
+    try:
+        bind_address = "0.0.0.0"
+        await web.TCPSite(app, bind_address, PORT).start()
+        await idle()
+    finally:
+        for task in background_tasks:
+            task.cancel()
+        await asyncio.gather(*background_tasks, return_exceptions=True)
+        try:
+            await app.cleanup()
+        finally:
+            await SilentX.stop()
     
 if __name__ == '__main__':
     loop = asyncio.get_event_loop()
